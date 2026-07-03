@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cola de impresión — @ares3d.shop</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #141414;
+  --panel: #1c1c1c;
+  --panel-2: #232323;
+  --line: #2e2e2e;
+  --line-soft: #262626;
+  --text: #ededed;
+  --muted: #8a8a8a;
+  --muted-2: #5f5f5f;
+  --hot: #ff6a1a;
+  --hot-dim: #7a3813;
+  --teal: #00d9c0;
+  --teal-dim: #0d3d38;
+  --danger: #ff4d4d;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-sans: 'Inter', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(255,106,26,0.06), transparent 40%),
+    radial-gradient(circle at 85% 100%, rgba(0,217,192,0.05), transparent 40%);
+  color: var(--text);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  padding: 0 0 80px 0;
+}
+
+/* ---------- Header ---------- */
+.topbar {
+  border-bottom: 1px solid var(--line);
+  padding: 22px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  background: rgba(20,20,20,0.92);
+  backdrop-filter: blur(8px);
+  z-index: 20;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: linear-gradient(145deg, var(--hot), #ff9248);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 15px;
+  color: #141414;
+  flex-shrink: 0;
+}
+
+.brand-text h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.brand-text .sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.status-strip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+
+.status-strip .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+  display: inline-block;
+  margin-right: 6px;
+  box-shadow: 0 0 6px var(--teal);
+}
+
+.btn-new {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--hot);
+  color: #141414;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.btn-new:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(255,106,26,0.35); }
+.btn-new:active { transform: translateY(0); }
+
+/* ---------- Container ---------- */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.filter-chip {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 7px 13px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.filter-chip:hover { border-color: var(--muted-2); color: var(--text); }
+.filter-chip.active {
+  background: var(--hot-dim);
+  border-color: var(--hot);
+  color: #ffb385;
+}
+
+/* ---------- Empty state ---------- */
+.empty-state {
+  text-align: center;
+  padding: 90px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.empty-state .icon { font-size: 34px; margin-bottom: 14px; opacity: 0.6; }
+.empty-state h3 { color: var(--text); font-size: 16px; margin: 0 0 6px 0; }
+.empty-state p { font-size: 13px; margin: 0 0 20px 0; }
+
+/* ---------- Cards grid ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card:hover { border-color: #3d3d3d; }
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.card-format {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: all 0.15s ease;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--muted-2); }
+.icon-btn.delete:hover { color: var(--danger); border-color: var(--danger); }
+
+.card-copy {
+  font-size: 12.5px;
+  color: #bdbdbd;
+  line-height: 1.5;
+  max-height: 55px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* progress / status bar - "filament" style */
+.progress-block { margin-top: 2px; }
+.progress-label-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.progress-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #0e0e0e;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--hot), #ffab6b);
+  transition: width 0.3s ease;
+}
+.progress-fill.done { background: linear-gradient(90deg, var(--teal), #6ffff0); }
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted-2);
+  border-top: 1px solid var(--line-soft);
+  padding-top: 10px;
+}
+
+.status-select {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 7px;
+  cursor: pointer;
+}
+
+/* ---------- Modal ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(3px);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  z-index: 100;
+  padding: 40px 20px;
+  overflow-y: auto;
+}
+.overlay.open { display: flex; }
+
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 560px;
+  padding: 26px 26px 22px 26px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.modal-head h2 {
+  font-size: 16px;
+  margin: 0;
+  font-weight: 700;
+}
+.modal-head .close {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 18px;
+  background: none;
+  border: none;
+  line-height: 1;
+}
+.modal-head .close:hover { color: var(--text); }
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--hot);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+}
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  background: #101010;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  resize: vertical;
+}
+.field textarea { min-height: 64px; }
+.field input:focus, .field textarea:focus, .field select:focus {
+  outline: none;
+  border-color: var(--hot);
+}
+
+.field-row { display: flex; gap: 12px; }
+.field-row .field { flex: 1; }
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.btn-secondary {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.btn-secondary:hover { color: var(--text); border-color: var(--muted-2); }
+
+.btn-primary {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--hot);
+  color: #141414;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.btn-primary:hover { box-shadow: 0 4px 16px rgba(255,106,26,0.3); }
+
+/* toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  opacity: 0;
+  transition: all 0.25s ease;
+  pointer-events: none;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 6px var(--teal); }
+.toast.danger .dot { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+@media (max-width: 560px) {
+  .topbar { padding: 16px 18px; }
+  .container { padding: 20px 16px; }
+  .field-row { flex-direction: column; gap: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">A3D</div>
+    <div class="brand-text">
+      <h1>Cola de impresión</h1>
+      <div class="sub">@ares3d.shop · calendario de contenidos</div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; gap:18px;">
+    <div class="status-strip"><span id="countLabel"><span class="dot"></span>0 trabajos en cola</span></div>
+    <button class="btn-new" id="btnNew">+ NUEVO TRABAJO</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="filters" id="filters">
+    <div class="filter-chip active" data-filter="todos">Todos</div>
+    <div class="filter-chip" data-filter="Idea">Idea</div>
+    <div class="filter-chip" data-filter="Modelando">Modelando</div>
+    <div class="filter-chip" data-filter="Grabando">Grabando</div>
+    <div class="filter-chip" data-filter="Editando">Editando</div>
+    <div class="filter-chip" data-filter="Publicado">Publicado</div>
+  </div>
+
+  <div id="gridWrap">
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="icon">🖨️</div>
+      <h3>La cola está vacía</h3>
+      <p>Cargá tu primer contenido para empezar a planificar la semana.</p>
+      <button class="btn-new" id="btnNewEmpty">+ NUEVO TRABAJO</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">Nuevo contenido</h2>
+      <button class="close" id="btnClose">✕</button>
+    </div>
+    <form id="itemForm">
+      <div class="field">
+        <label>Nombre del contenido</label>
+        <input type="text" id="f_nombre" placeholder="Ej: Meccha Cameleon (muñequitos)" required>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Formato</label>
+          <input type="text" id="f_formato" placeholder="Timelapse / Carrusel / Reel...">
+        </div>
+        <div class="field">
+          <label>Estado</label>
+          <select id="f_estado">
+            <option>Idea</option>
+            <option>Modelando</option>
+            <option>Grabando</option>
+            <option>Editando</option>
+            <option>Publicado</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Descripción</label>
+        <textarea id="f_descripcion" placeholder="¿Qué se ve, qué se hace?"></textarea>
+      </div>
+      <div class="field">
+        <label>Copy del post</label>
+        <textarea id="f_copy" placeholder="Texto para la publicación"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Hook inicial</label>
+          <input type="text" id="f_hook" placeholder="Primeros 2-3 segundos">
+        </div>
+        <div class="field">
+          <label>Objetivo</label>
+          <input type="text" id="f_objetivo" placeholder="Alcance / Conversión / Engagement">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Sonido / Hashtags</label>
+          <input type="text" id="f_sonido" placeholder="Audio + hashtags">
+        </div>
+        <div class="field">
+          <label>Fecha de publicación</label>
+          <input type="date" id="f_fecha">
+        </div>
+      </div>
+      <div class="field">
+        <label>Notas extra</label>
+        <textarea id="f_notas" placeholder="Tips, referencias, materiales"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btnCancel">Cancelar</button>
+        <button type="submit" class="btn-primary" id="btnSave">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="dot"></span><span id="toastText"></span></div>
+
+<script>
+const STORAGE_KEY = 'contenidos-ares3d';
+const STATUS_PROGRESS = { 'Idea': 10, 'Modelando': 30, 'Grabando': 55, 'Editando': 80, 'Publicado': 100 };
+
+let items = [];
+let editingId = null;
+let activeFilter = 'todos';
+
+const grid = document.getElementById('grid');
+const emptyState = document.getElementById('emptyState');
+const overlay = document.getElementById('overlay');
+const form = document.getElementById('itemForm');
+const modalTitle = document.getElementById('modalTitle');
+const countLabel = document.getElementById('countLabel');
+
+function uid() { return 'c_' + Date.now() + '_' + Math.floor(Math.random()*10000); }
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function showToast(msg, danger=false) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastText').textContent = msg;
+  t.classList.toggle('danger', danger);
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+async function loadItems() {
+  try {
+    const res = await window.storage.get(STORAGE_KEY, false);
+    items = res && res.value ? JSON.parse(res.value) : [];
+  } catch (e) {
+    items = [];
+  }
+  render();
+}
+
+async function saveItems() {
+  try {
+    const res = await window.storage.set(STORAGE_KEY, JSON.stringify(items), false);
+    if (!res) throw new Error('sin resultado');
+  } catch (e) {
+    showToast('Error al guardar. Intentá de nuevo.', true);
+    console.error(e);
+  }
+}
+
+function openModal(item = null) {
+  form.reset();
+  if (item) {
+    editingId = item.id;
+    modalTitle.textContent = 'Editar contenido';
+    document.getElementById('f_nombre').value = item.nombre || '';
+    document.getElementById('f_formato').value = item.formato || '';
+    document.getElementById('f_estado').value = item.estado || 'Idea';
+    document.getElementById('f_descripcion').value = item.descripcion || '';
+    document.getElementById('f_copy').value = item.copy || '';
+    document.getElementById('f_hook').value = item.hook || '';
+    document.getElementById('f_objetivo').value = item.objetivo || '';
+    document.getElementById('f_sonido').value = item.sonido || '';
+    document.getElementById('f_fecha').value = item.fecha || '';
+    document.getElementById('f_notas').value = item.notas || '';
+  } else {
+    editingId = null;
+    modalTitle.textContent = 'Nuevo contenido';
+    document.getElementById('f_estado').value = 'Idea';
+  }
+  overlay.classList.add('open');
+  document.getElementById('f_nombre').focus();
+}
+
+function closeModal() {
+  overlay.classList.remove('open');
+  editingId = null;
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = {
+    nombre: document.getElementById('f_nombre').value.trim(),
+    formato: document.getElementById('f_formato').value.trim(),
+    estado: document.getElementById('f_estado').value,
+    descripcion: document.getElementById('f_descripcion').value.trim(),
+    copy: document.getElementById('f_copy').value.trim(),
+    hook: document.getElementById('f_hook').value.trim(),
+    objetivo: document.getElementById('f_objetivo').value.trim(),
+    sonido: document.getElementById('f_sonido').value.trim(),
+    fecha: document.getElementById('f_fecha').value,
+    notas: document.getElementById('f_notas').value.trim(),
+  };
+  if (!data.nombre) return;
+
+  if (editingId) {
+    const idx = items.findIndex(i => i.id === editingId);
+    if (idx > -1) items[idx] = { ...items[idx], ...data };
+    showToast('Contenido actualizado');
+  } else {
+    items.unshift({ id: uid(), ...data, creado: Date.now() });
+    showToast('Contenido guardado');
+  }
+  await saveItems();
+  closeModal();
+  render();
+});
+
+async function deleteItem(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  if (!confirm(`¿Borrar "${item.nombre}"? Esta acción no se puede deshacer.`)) return;
+  items = items.filter(i => i.id !== id);
+  await saveItems();
+  showToast('Contenido eliminado', true);
+  render();
+}
+
+async function updateStatus(id, estado) {
+  const idx = items.findIndex(i => i.id === id);
+  if (idx > -1) {
+    items[idx].estado = estado;
+    await saveItems();
+    render();
+  }
+}
+
+function render() {
+  grid.innerHTML = '';
+  const filtered = activeFilter === 'todos' ? items : items.filter(i => i.estado === activeFilter);
+
+  countLabel.innerHTML = `<span class="dot"></span>${items.length} trabajo${items.length !== 1 ? 's' : ''} en cola`;
+
+  if (filtered.length === 0) {
+    emptyState.style.display = 'block';
+    emptyState.querySelector('h3').textContent = items.length === 0 ? 'La cola está vacía' : 'Nada por acá';
+    emptyState.querySelector('p').textContent = items.length === 0
+      ? 'Cargá tu primer contenido para empezar a planificar la semana.'
+      : 'No hay contenidos con este estado todavía.';
+    emptyState.querySelector('.btn-new').style.display = items.length === 0 ? 'inline-block' : 'none';
+    grid.style.display = 'none';
+    return;
+  }
+  emptyState.style.display = 'none';
+  grid.style.display = 'grid';
+
+  filtered.forEach(item => {
+    const progress = STATUS_PROGRESS[item.estado] ?? 10;
+    const done = item.estado === 'Publicado';
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-head">
+        <div>
+          <div class="card-title">${escapeHtml(item.nombre)}</div>
+          ${item.formato ? `<div class="card-format">${escapeHtml(item.formato)}</div>` : ''}
+        </div>
+        <div class="card-actions">
+          <button class="icon-btn" data-edit="${item.id}" title="Editar">✎</button>
+          <button class="icon-btn delete" data-delete="${item.id}" title="Borrar">🗑</button>
+        </div>
+      </div>
+      ${item.copy || item.descripcion ? `<div class="card-copy">${escapeHtml(item.copy || item.descripcion)}</div>` : ''}
+      <div class="progress-block">
+        <div class="progress-label-row"><span>${item.estado}</span><span>${progress}%</span></div>
+        <div class="progress-track"><div class="progress-fill ${done ? 'done' : ''}" style="width:${progress}%"></div></div>
+      </div>
+      <div class="card-footer">
+        <span>${item.fecha ? '📅 ' + item.fecha : 'sin fecha'}</span>
+        <select class="status-select" data-status="${item.id}">
+          ${Object.keys(STATUS_PROGRESS).map(s => `<option value="${s}" ${s === item.estado ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = items.find(i => i.id === btn.dataset.edit);
+      if (item) openModal(item);
+    });
+  });
+  grid.querySelectorAll('[data-delete]').forEach(btn => {
+    btn.addEventListener('click', () => deleteItem(btn.dataset.delete));
+  });
+  grid.querySelectorAll('[data-status]').forEach(sel => {
+    sel.addEventListener('change', (e) => updateStatus(sel.dataset.status, e.target.value));
+  });
+}
+
+document.getElementById('btnNew').addEventListener('click', () => openModal());
+document.getElementById('btnNewEmpty').addEventListener('click', () => openModal());
+document.getElementById('btnClose').addEventListener('click', closeModal);
+document.getElementById('btnCancel').addEventListener('click', closeModal);
+overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+
+document.getElementById('filters').addEventListener('click', (e) => {
+  if (!e.target.classList.contains('filter-chip')) return;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  e.target.classList.add('active');
+  activeFilter = e.target.dataset.filter;
+  render();
+});
+
+loadItems();
+</script>
+
+</body>
+</html>
